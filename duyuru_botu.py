@@ -1,6 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 import os
+import sys
 
 # --- KENDİ BİLGİLERİNİ BURAYA GİR ---
 TOKEN = os.getenv("TELEGRAM_TOKEN")
@@ -35,11 +36,22 @@ SITELER = [
 ]
 
 def telegram_mesaj_gonder(mesaj):
+    """Mesajı gönderir; başarılıysa True döner."""
     api_url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
     parametreler = {"chat_id": CHAT_ID, "text": mesaj}
-    requests.post(api_url, data=parametreler, timeout=20)
+    try:
+        cevap = requests.post(api_url, data=parametreler, timeout=20)
+    except requests.exceptions.RequestException as hata:
+        print(f"Telegram'a bağlanılamadı: {hata.__class__.__name__}")
+        return False
+    if cevap.status_code != 200:
+        print(f"Telegram mesajı gönderilemedi. Hata: {cevap.status_code}")
+        return False
+    return True
 
 def duyurulari_kontrol_et():
+    """Tüm siteleri kontrol eder; sorun çıkan sitelerin isim listesini döner."""
+    hatali_siteler = []
     for site in SITELER:
         isim = site["isim"]
         url = site["url"]
@@ -52,6 +64,7 @@ def duyurulari_kontrol_et():
             response = requests.get(url, timeout=20)
         except requests.exceptions.RequestException as hata:
             print(f"[{isim}] Siteye bağlanılamadı, atlanıyor: {hata.__class__.__name__}")
+            hatali_siteler.append(isim)
             continue
 
         if response.status_code == 200:
@@ -64,6 +77,7 @@ def duyurulari_kontrol_et():
                     baslik_el = duyuru_kutusu.find(site["baslik_tag"], class_=site.get("baslik_class"))
                     if not baslik_el:
                         print(f"[{isim}] Başlık etiketi bulunamadı, atlanıyor...")
+                        hatali_siteler.append(isim)
                         continue
 
                     baslik_a = baslik_el.find("a")
@@ -77,12 +91,15 @@ def duyurulari_kontrol_et():
                     # Varsayılan mantık: ilk <a> etiketinden çek
                     en_yeni_duyuru = duyuru_kutusu.find("a")
                     if not en_yeni_duyuru:
+                        print(f"[{isim}] Duyuru bağlantısı bulunamadı, atlanıyor...")
+                        hatali_siteler.append(isim)
                         continue
 
                     satirlar = [satir.strip() for satir in en_yeni_duyuru.text.splitlines() if satir.strip()]
 
                     if not satirlar:
                         print(f"[{isim}] Duyuru metni boş, atlanıyor...")
+                        hatali_siteler.append(isim)
                         continue
 
                     baslik = satirlar[0]
@@ -107,7 +124,10 @@ def duyurulari_kontrol_et():
 
                     # Mesajı Başlık ve Özet olacak şekilde çok daha temiz bir formata soktuk
                     mesaj = f"🚨 YENİ DUYURU - {isim} 🚨\n\n📌 Başlık: {baslik}\n\n📝 Özet: {ozet}\n\n🔗 Link: {link}"
-                    telegram_mesaj_gonder(mesaj)
+                    # Mesaj gitmediyse hafızaya yazma; sonraki çalışmada tekrar denensin
+                    if not telegram_mesaj_gonder(mesaj):
+                        hatali_siteler.append(isim)
+                        continue
 
                     with open(dosya_adi, "w", encoding="utf-8") as dosya:
                         dosya.write(baslik)
@@ -117,7 +137,21 @@ def duyurulari_kontrol_et():
                     print(f"[{isim}] Yeni duyuru yok. Sistem beklemede.")
             else:
                 print(f"[{isim}] Duyuru kutusu bulunamadı.")
+                hatali_siteler.append(isim)
         else:
             print(f"[{isim}] Siteye ulaşılamadı. Hata: {response.status_code}")
+            hatali_siteler.append(isim)
 
-duyurulari_kontrol_et()
+    return hatali_siteler
+
+if __name__ == "__main__":
+    if not TOKEN or not CHAT_ID:
+        print("TELEGRAM_TOKEN veya TELEGRAM_CHAT_ID tanımlı değil.")
+        sys.exit(1)
+
+    hatalar = duyurulari_kontrol_et()
+    if hatalar:
+        # Çalışma GitHub Actions'ta "failed" görünsün diye 0 dışı kodla çık
+        print(f"Kontrol edilemeyen siteler ({len(hatalar)}/{len(SITELER)}): {', '.join(hatalar)}")
+        sys.exit(1)
+    print("Tüm siteler başarıyla kontrol edildi.")
