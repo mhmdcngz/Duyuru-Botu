@@ -1,4 +1,5 @@
 # duyuru-botu hafiza v2
+https://yazilimtf.firat.edu.tr/announcements-detail/54804
 https://yazilimtf.firat.edu.tr/announcements-detail/54776
 https://yazilimtf.firat.edu.tr/announcements-detail/54751
 https://yazilimtf.firat.edu.tr/announcements-detail/54750
@@ -10,13 +11,13 @@ https://yazilimtf.firat.edu.tr/announcements-detail/54609
 https://yazilimtf.firat.edu.tr/announcements-detail/54505
 https://yazilimtf.firat.edu.tr/announcements-detail/54483
 https://yazilimtf.firat.edu.tr/announcements-detail/54453
-https://yazilimtf.firat.edu.tr/announcements-detail/54435
 Önceki
 https://yazilimtf.firat.edu.tr/announcements-all/1
 https://yazilimtf.firat.edu.tr/announcements-all/2
 https://yazilimtf.firat.edu.tr/announcements-all/3
 ...
 https://yazilimtf.firat.edu.tr/announcements-all/98
+https://yazilimtf.firat.edu.tr/announcements-detail/54435
 https://yazilimtf.firat.edu.tr/announcements-detail/54391
 https://yazilimtf.firat.edu.tr/announcements-detail/54369
 https://yazilimtf.firat.edu.tr/announcements-detail/54287
