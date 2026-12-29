@@ -45,7 +45,7 @@ SITELER = [
         "ana_link": "https://www.firat.edu.tr",
         "kutu_class": "blog-listing",
         "dosya_adi": "hafiza_firat.txt",
-        "baslik_tag": "h3",
+        "baslik_tag": ["h2", "h3"],
         "baslik_class": "title",
         "ozet_class": "item-excerpt"
     },
@@ -83,7 +83,7 @@ def sayfadaki_duyurular(site, duyuru_kutusu):
     gorulen_anahtarlar = set()
 
     if "baslik_tag" in site:
-        # Ana sayfa: her duyurunun başlığı ayrı bir <h3 class="title"> içinde
+        # Ana sayfa: her duyurunun başlığı ayrı bir <h2 class="title"> içinde (eskiden <h3> idi)
         for baslik_el in duyuru_kutusu.find_all(site["baslik_tag"], class_=site.get("baslik_class")):
             baslik_a = baslik_el.find("a")
             baslik = baslik_a.get_text(strip=True) if baslik_a else baslik_el.get_text(strip=True)
@@ -100,13 +100,17 @@ def sayfadaki_duyurular(site, duyuru_kutusu):
     else:
         # Fakülte sayfaları: her duyuru bir <a> bağlantısı; ilk satır başlık, ikincisi özet
         for a in duyuru_kutusu.find_all("a"):
+            # Sayfa numaraları (1, 2, ... 99, Önceki, Sonraki) duyuru değil
+            href = a.get("href")
+            if not href or "/announcements-all" in href:
+                continue
             satirlar = [satir.strip() for satir in a.text.splitlines() if satir.strip()]
             if not satirlar:
                 continue
             duyurular.append({
                 "baslik": satirlar[0],
                 "ozet": satirlar[1] if len(satirlar) > 1 else "",
-                "link": tam_link(a.get("href"), site["ana_link"]),
+                "link": tam_link(href, site["ana_link"]),
             })
 
     # Anahtarı belirle ve aynı duyuru iki kez geçiyorsa birini at
